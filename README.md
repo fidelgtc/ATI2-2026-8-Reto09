@@ -2,6 +2,8 @@
 
 **Fidel Toro · ID 8 · Reto 09 · ATI II · Universidad Central de Venezuela**
 
+[Video del proceso (MP4)](https://raw.githubusercontent.com/fidelgtc/ATI2-2026-8-Reto09/master/evidencias/proceso.mp4) · [Prueba de escalado](evidencias/escalado.txt)
+
 El laboratorio anterior exponía un saludo desde un único JAR. Aquí la petición
 entra por Spring Cloud Gateway, que consulta el registro de Eureka y reenvía
 la solicitud a una instancia de Greeting. El saludo identifica el puerto que
@@ -27,14 +29,14 @@ con Compose y acceso a Internet para la primera descarga de dependencias.
 ```powershell
 git clone --branch master https://github.com/fidelgtc/ATI2-2026-8-Reto09.git
 Set-Location ATI2-2026-8-Reto09
-.\mvnw.cmd clean install
+.\mvnw.cmd clean install -Pdocker
 docker compose config --quiet
-docker compose up -d --build
+docker compose up -d
 docker compose ps
 .\smoke-test.ps1
 ```
 
-En Linux o macOS se usa `./mvnw clean install`. Cada Dockerfile copia el JAR
+En Linux o macOS se usa `./mvnw clean install -Pdocker`. Cada Dockerfile copia el JAR
 de su propio directorio `target/`, por lo que la compilación debe terminar
 antes de construir las imágenes. El script espera hasta cuatro minutos a que
 el registro se propague. También se puede comprobar con el navegador.
@@ -42,7 +44,40 @@ el registro se propague. También se puede comprobar con el navegador.
 1. Abrir [Eureka](http://localhost:8761/) y buscar GATEWAY-SERVICE y GREETING-MICROSERVICE en estado UP.
 2. Abrir [el saludo](http://localhost:7000/greeting-service/greet) y comprobar el puerto 8001.
 3. Ejecutar `docker compose ps`. Solo 8761 y 7000 deben tener un puerto publicado en el equipo.
-4. Consultar `docker compose logs --tail 50` si hay errores. Al terminar, ejecutar `docker compose down`.
+4. Consultar `docker compose logs --tail 50` si hay errores. Mantener los servicios activos para el siguiente paso.
+
+## Construcción de imágenes y escalado
+
+El perfil `docker` enlaza el objetivo `exec` de `exec-maven-plugin` a la fase
+`verify` de cada módulo. Spring Boot empaqueta primero el JAR en `package`.
+Después, Maven ejecuta `docker build` con el Dockerfile del módulo y etiqueta
+la imagen con el nombre del servicio y su versión. Compose usa esas tres
+imágenes locales. Si falla Docker, también falla la construcción de Maven.
+Para ejecutar solo las pruebas unitarias se puede usar `.\mvnw.cmd test`.
+
+Con el despliegue anterior activo, ejecutar en PowerShell:
+
+```powershell
+.\verificar-replicas.ps1 -Replicas 1
+docker compose up -d --scale greeting-microservice=3
+docker compose ps
+.\verificar-replicas.ps1 -Replicas 3
+docker compose down
+```
+
+Se mantuvieron una instancia de Eureka y una de Gateway. Compose añadió dos
+contenedores de saludo al que ya existía. Cada uno se registra con su propia
+IP y un identificador basado en el nombre del contenedor. Los tres escuchan
+en 8001 dentro de la red privada.
+
+En la primera prueba, tres solicitudes llegaron a una sola instancia. Tras el
+escalado, las nueve solicitudes devolvieron HTTP 200 y el mismo saludo. La
+cabecera `X-Instance-Id` permitió comprobar que respondieron las tres réplicas.
+El script compara los identificadores con los que Eureka informa como UP y
+reintenta mientras se actualiza el registro. La prueba demuestra reparto de
+solicitudes. Para medir capacidad haría falta una prueba de carga.
+
+![Tres réplicas de saludo en Eureka](evidencias/eureka-escalado.png)
 
 ## Decisiones sobre la guía
 
@@ -89,7 +124,7 @@ Los latidos de Eureka ayudan a detectar instancias perdidas, pero el registro
 puede tardar en reflejar una caída. El estado UP tampoco garantiza una
 respuesta correcta en cada ruta. Por eso se prueba el saludo completo.
 Con una sola instancia, una caída interrumpe el servicio. Para reducir
-ese riesgo se podrían añadir réplicas, límites de espera y un cortacircuitos.
+ese riesgo se probaron tres réplicas. Queda evaluar límites de espera y un cortacircuitos.
 
 ## Conclusiones y aplicación al proyecto familiar
 
@@ -109,7 +144,7 @@ servicios solo si esa independencia compensa el trabajo adicional de operación.
 
 - Unificar el año, el número de laboratorio y la plataforma de entrega en toda la guía.
 - Añadir una prueba de caída y recuperación que mida cuánto tarda el gateway en volver a responder.
-- Incorporar comprobaciones de disponibilidad en Compose y ensayar dos instancias con identificadores distintos.
+- Incorporar comprobaciones de disponibilidad en Compose y medir la latencia al aumentar la carga.
 
 ## Evidencias de ejecución
 
@@ -122,3 +157,14 @@ dentro de la red de Compose.
 - [Panel de Eureka con las dos instancias UP](evidencias/eureka.png)
 - [Respuesta del gateway](evidencias/gateway.png)
 - [README abierto en VS Code](evidencias/ide.png)
+
+
+El [video del proceso](evidencias/proceso.mp4) reproduce una selección de los
+comandos y salidas de la sesión de pruebas con las esperas abreviadas y una
+captura del panel. Incluye explicaciones en pantalla y se puede descargar
+desde el enlace al inicio del README.
+
+## Contacto
+
+Fidel Toro · ID 8 · Universidad Central de Venezuela
+[Perfil de GitHub](https://github.com/fidelgtc) · [Consultas sobre el reto](https://github.com/fidelgtc/ATI2-2026-8-Reto09/issues/new)

@@ -1,0 +1,55 @@
+PS reto9> .\mvnw.cmd clean install -Pdocker
+[INFO] --- exec:3.5.0:exec (build-docker-image) @ eureka-server ---
+#8 naming to docker.io/reto9/eureka-server:0.0.1-SNAPSHOT done
+[INFO] --- exec:3.5.0:exec (build-docker-image) @ gateway-service ---
+#8 naming to docker.io/reto9/gateway-service:0.0.1-SNAPSHOT done
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] --- exec:3.5.0:exec (build-docker-image) @ greeting-microservice ---
+#8 naming to docker.io/reto9/greeting-microservice:0.0.1-SNAPSHOT done
+[INFO] BUILD SUCCESS
+[INFO] Total time:  45.195 s
+
+PS reto9> docker compose config --quiet
+PS reto9> docker compose up -d
+Container reto9-eureka-server-1 Started
+Container reto9-greeting-microservice-1 Started
+Container reto9-gateway-service-1 Started
+
+PS reto9> .\verificar-replicas.ps1 -Replicas 1
+Eureka: 1 UP
+GET http://localhost:7000/greeting-service/greet
+Numero HTTP Instancia                               Saludo
+------ ---- ---------                               ------
+     1  200 greeting-microservice:a9291a70929b:8001 Hello from port: 8001
+     2  200 greeting-microservice:a9291a70929b:8001 Hello from port: 8001
+     3  200 greeting-microservice:a9291a70929b:8001 Hello from port: 8001
+Instancias distintas: 1
+
+PS reto9> docker compose up -d --scale greeting-microservice=3
+Container reto9-gateway-service-1 Running
+Container reto9-greeting-microservice-1 Running
+Container reto9-eureka-server-1 Running
+Container reto9-greeting-microservice-2 Started
+Container reto9-greeting-microservice-3 Started
+SERVICE                 STATE     PORTS
+eureka-server           running   127.0.0.1:8761->8761/tcp
+gateway-service         running   127.0.0.1:7000->7000/tcp
+greeting-microservice   running   8001/tcp
+greeting-microservice   running   8001/tcp
+greeting-microservice   running   8001/tcp
+
+PS reto9> .\verificar-replicas.ps1 -Replicas 3
+Eureka: 3 UP
+GET http://localhost:7000/greeting-service/greet
+Numero HTTP Instancia                               Saludo
+------ ---- ---------                               ------
+     1  200 greeting-microservice:dd948f46a571:8001 Hello from port: 8001
+     2  200 greeting-microservice:130b645af26c:8001 Hello from port: 8001
+     3  200 greeting-microservice:a9291a70929b:8001 Hello from port: 8001
+     4  200 greeting-microservice:130b645af26c:8001 Hello from port: 8001
+     5  200 greeting-microservice:130b645af26c:8001 Hello from port: 8001
+     6  200 greeting-microservice:dd948f46a571:8001 Hello from port: 8001
+     7  200 greeting-microservice:a9291a70929b:8001 Hello from port: 8001
+     8  200 greeting-microservice:130b645af26c:8001 Hello from port: 8001
+     9  200 greeting-microservice:a9291a70929b:8001 Hello from port: 8001
+Instancias distintas: 3
