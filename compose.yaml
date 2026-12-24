@@ -1,14 +1,12 @@
 services:
   eureka-server:
-    build: ./eureka-server
-    hostname: eureka-server
+    image: reto9/eureka-server:0.0.1-SNAPSHOT
     ports:
       - "127.0.0.1:8761:8761"
     networks:
       - reto9
   gateway-service:
-    build: ./gateway-service
-    hostname: gateway-service
+    image: reto9/gateway-service:0.0.1-SNAPSHOT
     ports:
       - "127.0.0.1:7000:7000"
     depends_on:
@@ -19,13 +17,12 @@ services:
     networks:
       - reto9
   greeting-microservice:
-    build: ./greeting-microservice
-    hostname: greeting-microservice
+    image: reto9/greeting-microservice:0.0.1-SNAPSHOT
     depends_on:
       - eureka-server
     environment:
       EUREKA_URL: http://eureka-server:8761/eureka/
-      EUREKA_INSTANCE_HOSTNAME: greeting-microservice
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
     networks:
       - reto9
 networks:

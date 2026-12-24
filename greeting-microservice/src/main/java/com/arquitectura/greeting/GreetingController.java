@@ -1,6 +1,8 @@
 package com.arquitectura.greeting;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -8,12 +10,16 @@ import org.springframework.web.bind.annotation.RestController;
 public class GreetingController {
     private final GreetingService service;
 
-    public GreetingController(GreetingService service) {
+    private final String instanceId;
+
+    public GreetingController(GreetingService service, @Value("${eureka.instance.instance-id}") String instanceId) {
+        this.instanceId = instanceId;
         this.service = service;
     }
 
     @GetMapping("/greet")
-    public String greet(HttpServletRequest request) {
-        return service.greet(request.getLocalPort());
+    public ResponseEntity<String> greet(HttpServletRequest request) {
+        return ResponseEntity.ok().header("X-Instance-Id", instanceId)
+                .body(service.greet(request.getLocalPort()));
     }
 }

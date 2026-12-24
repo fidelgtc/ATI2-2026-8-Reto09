@@ -9,7 +9,9 @@ class GreetingControllerTest {
     void includesActualLocalPort() {
         var request = new MockHttpServletRequest();
         request.setLocalPort(9123);
-        var controller = new GreetingController(new DefaultGreetingService());
-        assertEquals("Hello from port: 9123", controller.greet(request));
+        var controller = new GreetingController(new DefaultGreetingService(), "replica-a");
+        var response = controller.greet(request);
+        assertEquals("Hello from port: 9123", response.getBody());
+        assertEquals("replica-a", response.getHeaders().getFirst("X-Instance-Id"));
     }
 }
