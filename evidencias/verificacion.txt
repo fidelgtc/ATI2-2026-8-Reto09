@@ -1,0 +1,17 @@
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.180 s -- in com.arquitectura.greeting.GreetingControllerTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] reto9 .............................................. SUCCESS [  0.360 s]
+[INFO] eureka-server ...................................... SUCCESS [  5.445 s]
+[INFO] gateway-service .................................... SUCCESS [  1.303 s]
+[INFO] greeting-microservice .............................. SUCCESS [  3.363 s]
+[INFO] BUILD SUCCESS
+SERVICE                 STATE     PORTS
+eureka-server           running   127.0.0.1:8761->8761/tcp
+gateway-service         running   127.0.0.1:7000->7000/tcp
+greeting-microservice   running   8001/tcp
+GREETING-MICROSERVICE UP
+GATEWAY-SERVICE UP
+GET http://localhost:8761/ HTTP 200
+GET http://localhost:7000/greeting-service/greet HTTP 200
+Hello from port: 8001
+GET http://localhost:7000/greet HTTP 404
